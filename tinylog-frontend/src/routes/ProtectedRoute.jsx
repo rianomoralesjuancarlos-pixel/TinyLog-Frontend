@@ -28,12 +28,28 @@ export default function ProtectedRoute({ children, role }) {
   // ====================================================
 
   // Spring Boot retorna los roles como un arreglo.
-  const roles = user.roles ?? [];
+  const roles = Array.isArray(user.roles)
+    ? user.roles
+    : user.role
+      ? [user.role]
+      : [];
+  const rolesNormalizados = roles.map((userRole) =>
+    String(
+      typeof userRole === "string"
+        ? userRole
+        : userRole?.authority ?? userRole?.name ?? userRole?.rol ?? ""
+    )
+      .replace(/^ROLE_/i, "")
+      .toUpperCase()
+  );
+  const rolRequerido = role
+    ? String(role).replace(/^ROLE_/i, "").toUpperCase()
+    : null;
 
   // Verificamos si el usuario tiene el rol requerido
   // para acceder a la ruta solicitada.
 
-  if (role && !roles.includes(role)) {
+  if (rolRequerido && !rolesNormalizados.includes(rolRequerido)) {
     return <Navigate to="/" replace />;
   }
 

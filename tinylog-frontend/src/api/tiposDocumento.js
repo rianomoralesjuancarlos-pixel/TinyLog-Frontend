@@ -5,3 +5,5 @@ export const TIPOS_DOCUMENTO = [
   { value: "4", label: "Pasaporte" },
   { value: "5", label: "Registro civil" },
 ];
+
+export const tiposDocumento = TIPOS_DOCUMENTO;

@@ -19,9 +19,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 // MÓDULOS DE LA APLICACIÓN
 // ======================================================
 
-import direcDashboard from "./paginas/directivo/indexAdmin";
-import acudiDashboard from "./paginas/acudiente/index.Cliente";
-import docenDashboard from "./paginas/docente/index.Docente";
+import DirecDashboard from "./paginas/directivo/IndexDirec";
 
 function App() {
   return (
@@ -38,38 +36,15 @@ function App() {
       <Route path="/registro" element={<RegistroUser />} />
 
       {/* ==============================================
-          MÓDULO ADMINISTRADOR
-          Requiere el rol ROLE_ADMIN.
+          MÓDULO DIRECTIVO
+          Requiere el rol ROLE_DIRECTIVO.
           ============================================== */}
 
       <Route
-        path="/admin"
+        path="/directivo"
         element={
           <ProtectedRoute role="ROLE_DIRECTIVO">
-            <direcDashboard />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* ==============================================
-          MÓDULO CLIENTE
-          Requiere el rol ROLE_CLIENTE.
-          ============================================== */}
-
-      <Route
-        path="/cliente"
-        element={
-          <ProtectedRoute role="ROLE_ACUDIENTE">
-            <acudiDashboard />
-          </ProtectedRoute>
-        }
-      />
-      
-      <Route
-        path="/docente"
-        element={
-          <ProtectedRoute role="ROLE_DOCENTE">
-            <docenDashboard />
+            <DirecDashboard />
           </ProtectedRoute>
         }
       />

@@ -39,16 +39,34 @@ export const AuthProvider = ({ children }) => {
   // el usuario ha sido autenticado correctamente.
 
   const login = (data) => {
+    // Normalizamos los roles sin importar si llegan como arreglo (data.roles),
+    // como texto único (data.rol) o con el prefijo "ROLE_".
+    const rolesDeRespuesta =
+      data?.roles ??
+      data?.authorities ??
+      data?.usuario?.roles ??
+      data?.user?.roles;
+    const rolesCrudos = Array.isArray(rolesDeRespuesta)
+      ? rolesDeRespuesta
+      : [data?.rol ?? data?.role ?? data?.usuario?.rol ?? data?.user?.rol].filter(Boolean);
+
+    const rolesNormalizados = rolesCrudos
+      .map((r) => {
+        const role = typeof r === "string" ? r : r?.authority ?? r?.name ?? r?.rol;
+        return String(role ?? "").replace(/^ROLE_/i, "").toUpperCase();
+      })
+      .filter(Boolean);
+
     // Construimos el objeto del usuario autenticado.
     // Conservamos los nombres de los atributos retornados
     // por nuestro backend de Spring Boot.
 
     const usuario = {
-      id: data.id,
-      user: data.user,
-      nombreCompleto: data.nombreCompleto,
-      roles: data.roles ?? [],
-      token: data.token,
+      id: data?.id ?? null,
+      user: data?.user ?? data?.username ?? data?.email ?? "",
+      nombreCompleto: data?.nombreCompleto ?? data?.nombre ?? "",
+      roles: rolesNormalizados,
+      token: data?.token ?? data?.accessToken ?? null,
     };
 
     // Almacenamos la información en sessionStorage.
@@ -82,10 +100,11 @@ export const AuthProvider = ({ children }) => {
   // ======================================================
 
   // Permite consultar si el usuario autenticado
-  // tiene asignado un determinado rol.
+  // tiene asignado un determinado rol (DIRECTIVO, DOCENTE, ACUDIENTE).
 
   const tieneRol = (rol) => {
-    return user?.roles?.includes(rol) ?? false;
+    const rolObjetivo = String(rol).replace(/^ROLE_/i, "").toUpperCase();
+    return user?.roles?.includes(rolObjetivo) ?? false;
   };
 
   // ======================================================
@@ -101,6 +120,7 @@ export const AuthProvider = ({ children }) => {
         tieneRol,
         token: user?.token ?? null,
         isAuthenticated: Boolean(user?.token),
+        role: user?.roles?.[0] ?? null,
       }}
     >
       {children}
