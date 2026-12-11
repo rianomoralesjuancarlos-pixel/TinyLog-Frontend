@@ -8,13 +8,15 @@ import {
   CalendarDays,
   FileText,
   LogOut,
+  HeartPulse,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import Docentes from "./Docentes";
 import Acudientes from "./Acudientes";
 import Estudiantes from "./Estudiante";
 import Calendarios from "./Calendarios";
-import Reportes from "./Reportes";
+import Reportes from "./Reporte";
+import RegistroDatos from "./RegistroDatos";
 
 const TABS = [
   { id: "estudiantes", label: "Estudiantes", icon: GraduationCap, vista: Estudiantes },
@@ -22,6 +24,7 @@ const TABS = [
   { id: "acudientes", label: "Acudientes", icon: Users, vista: Acudientes },
   { id: "calendario", label: "Calendario", icon: CalendarDays, vista: Calendarios },
   { id: "reportes", label: "Reportes", icon: FileText, vista: Reportes },
+  { id: "registro", label: "Registro de Datos", icon: HeartPulse, vista: RegistroDatos },
 ];
 
 const iniciales = (nombre = "") =>
