@@ -8,12 +8,66 @@ import {
 } from "lucide-react";
 
 const funciones = [
-  { icono: ClipboardCheck, titulo: "Asistencia diaria", texto: "El docente registra si cada estudiante estuvo presente, ausente o llegó tarde.", tono: "bg-emerald-50 text-emerald-700" },
-  { icono: HeartHandshake, titulo: "Justificaciones", texto: "El acudiente justifica una ausencia y el docente la revisa y aprueba.", tono: "bg-rose-50 text-rose-700" },
-  { icono: CalendarDays, titulo: "Calendario escolar", texto: "Eventos y fechas importantes publicados por la dirección.", tono: "bg-sky-50 text-sky-700" },
-  { icono: FileChartColumnIncreasing, titulo: "Reportes", texto: "Resumen de asistencia por estudiante y por periodo, con porcentaje.", tono: "bg-violet-50 text-violet-700" },
-  { icono: Users, titulo: "Estudiantes", texto: "Datos de cada estudiante, su nivel, su salón y su acudiente.", tono: "bg-amber-50 text-amber-700" },
-  { icono: Stethoscope, titulo: "Registro de datos", texto: "Tipo de sangre, condiciones y teléfono de emergencia.", tono: "bg-teal-50 text-teal-700" },
+  {
+  icono: ClipboardCheck,
+  titulo: "Asistencia diaria",
+  descripcion:
+    "El docente registra si cada estudiante estuvo presente, ausente o llegó tarde.",
+  image:
+    "https://es.smartsheet.com/sites/default/files/2025-08/_IC-Monthly-Attendance-Spreadsheet-Template-Track-Daily.png",
+  tono:
+    "bg-emerald-50 text-emerald-700",
+  },
+  {
+  icono: HeartHandshake,
+  titulo: "Justificaciones",
+  descripcion:
+    "El acudiente justifica una ausencia y el docente la revisa y aprueba.",
+  image:
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXyLp15qT62Snh7_RhStAVHUUjbQBNKMzltB2R3iFlKg&s=10",
+  tono:
+    "bg-rose-50 text-rose-700",
+  },
+  {
+  icono: CalendarDays,
+  titulo: "Calendario escolar",
+  descripcion:
+    "Eventos y fechas importantes publicados por la dirección.",
+  image:
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvnio-PFqKXUZmaW5gGUMkUAUiqOfUxJtE1cvFt-pWBY7ypVclnKtcH9Q&s=10",
+  tono:
+    "bg-sky-50 text-sky-700",
+  },
+  {
+  icono: FileChartColumnIncreasing,
+  titulo: "Reportes",
+  descripcion:
+    "Resumen de asistencia por estudiante y por periodo, con porcentaje.",
+  image:
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1-BpKBLdFgOSoPsIB4rePgsFAm6-hQSyG6Gb_etHIy-JJixgVeQ8A7qMf&s=10",
+  tono:
+    "bg-violet-50 text-violet-700",
+  },
+  {
+  icono: Users,
+  titulo: "Estudiantes",
+  descripcion:
+    "Datos de cada estudiante, su nivel, su salón y su acudiente.",
+  image:
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRi41jRks_LN-apqDZmYY9ymG9h-bn46dX2oEvSLv4aBA&s=10",
+  tono:
+    "bg-amber-50 text-amber-700",
+  },
+  {
+  icono: Stethoscope,
+  titulo: "Registro de datos",
+  descripcion:
+    "Tipo de sangre, condiciones y teléfono de emergencia.",
+  image:
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQk8_gw4rdD7chqRJVDRqJHMSo2vpWENl4fcRDdbOL5A&s=10",
+  tono:
+    "bg-teal-50 text-teal-700"
+  },
 ];
 
 export default function Servicios() {

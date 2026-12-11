@@ -12,7 +12,7 @@ export default function Header() {
           </div>
           <div className="flex items-center gap-2 text-emerald-100/80">
             <Clock className="size-3.5 text-emerald-300" />
-            <span>Lun - Vie · 7:00 AM - 5:00 PM</span>
+            <span>Lun - Vie · 7:00 AM - 4:00 PM</span>
           </div>
         </div>
       </div>
