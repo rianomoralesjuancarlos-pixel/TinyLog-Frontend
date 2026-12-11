@@ -20,6 +20,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 // ======================================================
 
 import DirecDashboard from "./paginas/directivo/IndexDirec";
+import AcudienteDashboard from "./paginas/acudiente/IndexAcudiente";
 
 function App() {
   return (
@@ -45,6 +46,20 @@ function App() {
         element={
           <ProtectedRoute role="ROLE_DIRECTIVO">
             <DirecDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ==============================================
+          MÓDULO ACUDIENTE
+          Requiere el rol ROLE_ACUDIENTE.
+          ============================================== */}
+
+      <Route
+        path="/acudiente"
+        element={
+          <ProtectedRoute role="ROLE_ACUDIENTE">
+            <AcudienteDashboard />
           </ProtectedRoute>
         }
       />
