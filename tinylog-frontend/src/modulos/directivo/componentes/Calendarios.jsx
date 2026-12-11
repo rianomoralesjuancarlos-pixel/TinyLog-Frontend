@@ -1,76 +1,101 @@
-import { useState } from "react";
-import { CalendarDays, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CalendarDays, Plus, Pencil, Trash2 } from "lucide-react";
+import {
+  actualizarEvento,
+  crearEvento,
+  eliminarEvento,
+  listarEventos,
+} from "../../../api/calendario";
 import EventoModal from "../modals/EventoModal";
 
-const EVENTOS_INICIALES = [
-  {
-    id: 1,
-    titulo: "Bienvenida año escolar",
-    fecha: "2026-02-02",
-    tipo: "Actividad Escolar",
-    descripcion: "Jornada de integración para niños y familias.",
-  },
-  {
-    id: 2,
-    titulo: "Entrega de informes trimestrales",
-    fecha: "2026-04-17",
-    tipo: "Reunión Acudientes",
-    descripcion: "Encuentro con acudientes por nivel.",
-  },
-];
+const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
-const fechaCorta = (fecha) => {
-  const parsed = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return { dia: "—", mes: "" };
-
-  return {
-    dia: new Intl.DateTimeFormat("es-CO", { day: "2-digit" }).format(parsed),
-    mes: new Intl.DateTimeFormat("es-CO", { month: "short" }).format(parsed).replace(".", ""),
-  };
+// "2026-02-02" -> { dia: "02", mes: "FEB" }  (sin usar Date para evitar desfases de zona horaria)
+const partesFecha = (fecha = "") => {
+  const [, mes, dia] = fecha.split("-");
+  return { dia: dia ?? "--", mes: MESES[Number(mes) - 1] ?? "---" };
 };
 
-const fechaCompleta = (fecha) => {
-  const parsed = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return fecha;
+const colorTipo = (tipo = "") =>
+  tipo.toLowerCase().includes("reuni")
+    ? "bg-amber-50 text-amber-700"
+    : "bg-blue-50 text-blue-700";
 
-  return new Intl.DateTimeFormat("es-CO", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(parsed);
-};
+// El backend guarda fechaInicio/fechaFin; el formulario trabaja con una sola "fecha".
+const aEvento = (e) => ({
+  id: e.id,
+  titulo: e.titulo,
+  tipo: e.tipo,
+  descripcion: e.descripcion ?? "",
+  fecha: (e.fechaInicio ?? "").slice(0, 10),
+});
+
+const aBackend = (d) => ({
+  titulo: d.titulo,
+  tipo: d.tipo,
+  descripcion: d.descripcion?.trim() ? d.descripcion.trim() : null,
+  fechaInicio: `${d.fecha}T00:00:00`,
+  fechaFin: `${d.fecha}T23:59:00`,
+});
 
 export default function Calendarios() {
-  const [eventos, setEventos] = useState(EVENTOS_INICIALES);
+  const [eventos, setEventos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
   const [modalAbierto, setModalAbierto] = useState(false);
   const [eventoEditar, setEventoEditar] = useState(null);
 
-  const handleSave = (datos) => {
-    if (datos.id) {
-      setEventos((prev) =>
-        prev.map((ev) => (ev.id === datos.id ? { ...ev, ...datos } : ev))
-      );
-    } else {
-      setEventos((prev) => [...prev, { ...datos, id: Date.now() }]);
+  const cargar = useCallback(async () => {
+    try {
+      const datos = await listarEventos();
+      setEventos(datos.map(aEvento));
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const handleSave = async (datos) => {
+    try {
+      await (datos.id
+        ? actualizarEvento(datos.id, aBackend(datos))
+        : crearEvento(aBackend(datos)));
+      setError("");
+      await cargar();
+    } catch (err) {
+      setError(err.message);
     }
   };
 
-  const handleDelete = (id) => {
-    setEventos((prev) => prev.filter((ev) => ev.id !== id));
+  const handleDelete = async (ev) => {
+    if (!window.confirm(`¿Eliminar "${ev.titulo}"?`)) return;
+    try {
+      await eliminarEvento(ev.id);
+      setError("");
+      await cargar();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   return (
-    <section className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_70px_-45px_rgba(15,23,42,0.35)]">
-      <header className="flex flex-col gap-5 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-900 px-6 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div className="flex items-center gap-4">
-          <span className="flex size-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
-            <CalendarDays size={23} />
-          </span>
+    <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex size-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+            <CalendarDays size={22} />
+          </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Organización escolar</p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Calendario institucional</h2>
-            <p className="mt-1 text-sm text-emerald-100/75">{eventos.length} eventos programados</p>
+            <h3 className="text-lg font-bold text-slate-900">Calendario institucional</h3>
+            <p className="text-sm text-slate-500">
+              {eventos.length} {eventos.length === 1 ? "evento" : "eventos"}
+            </p>
           </div>
         </div>
 
@@ -80,76 +105,80 @@ export default function Calendarios() {
             setEventoEditar(null);
             setModalAbierto(true);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-emerald-900 shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-emerald-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/30 transition hover:brightness-110"
         >
-          <Plus size={17} />
+          <Plus size={16} />
           Nuevo evento
         </button>
-      </header>
+      </div>
 
-      <div className="space-y-3 p-4 sm:p-6">
-        {eventos.length > 0 ? eventos.map((evento) => {
-          const fecha = fechaCorta(evento.fecha);
+      {error && (
+        <p role="alert" className="mx-5 mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      <ul className="space-y-3 p-5">
+        {eventos.map((ev) => {
+          const { dia, mes } = partesFecha(ev.fecha);
           return (
-            <article key={evento.id} className="group flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-200 hover:bg-emerald-50/20 hover:shadow-md sm:flex-row sm:items-center sm:p-5">
-              <div className="flex items-center gap-4 sm:w-44 sm:shrink-0">
-                <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100">
-                  <span className="text-xl font-extrabold leading-none">{fecha.dia}</span>
-                  <span className="mt-1 text-[10px] font-bold uppercase tracking-wide">{fecha.mes}</span>
-                </div>
-                <div className="sm:hidden">
-                  <p className="text-xs font-semibold capitalize text-slate-500">{fechaCompleta(evento.fecha)}</p>
-                  <span className="mt-1 inline-flex rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800">
-                    {evento.tipo}
-                  </span>
-                </div>
+            <li
+              key={ev.id}
+              className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 transition hover:border-blue-200 hover:bg-white hover:shadow-sm"
+            >
+              <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-white py-2 shadow-sm ring-1 ring-slate-200">
+                <span className="text-[11px] font-bold tracking-wider text-blue-600">{mes}</span>
+                <span className="text-2xl font-bold leading-none text-slate-900">{dia}</span>
               </div>
 
               <div className="min-w-0 flex-1">
-                <h3 className="font-bold text-slate-900">{evento.titulo}</h3>
-                <p className="mt-1 hidden text-sm capitalize text-slate-500 sm:block">{fechaCompleta(evento.fecha)}</p>
-                {evento.descripcion && <p className="mt-2 text-sm leading-5 text-slate-600">{evento.descripcion}</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="font-semibold text-slate-900">{ev.titulo}</h4>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${colorTipo(ev.tipo)}`}>
+                    {ev.tipo}
+                  </span>
+                </div>
+                {ev.descripcion && (
+                  <p className="mt-1 text-sm text-slate-600">{ev.descripcion}</p>
+                )}
               </div>
 
-              <div className="hidden shrink-0 sm:block">
-                <span className="inline-flex rounded-full bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800">
-                  {evento.tipo}
-                </span>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-3 sm:border-0 sm:pt-0">
+              <div className="flex shrink-0 gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setEventoEditar(evento);
+                    setEventoEditar(ev);
                     setModalAbierto(true);
                   }}
-                  aria-label={`Editar ${evento.titulo}`}
-                  className="rounded-xl border border-slate-200 p-2.5 text-slate-500 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                  title="Editar"
+                  aria-label={`Editar ${ev.titulo}`}
+                  className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
                 >
-                  <Pencil size={16} />
+                  <Pencil size={15} />
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(evento.id)}
-                  aria-label={`Eliminar ${evento.titulo}`}
-                  className="rounded-xl border border-slate-200 p-2.5 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                  onClick={() => handleDelete(ev)}
+                  title="Eliminar"
+                  aria-label={`Eliminar ${ev.titulo}`}
+                  className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={15} />
                 </button>
               </div>
-            </article>
+            </li>
           );
-        }) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 px-5 py-14 text-center">
-            <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-              <Clock3 size={21} />
-            </span>
-            <p className="mt-4 font-semibold text-slate-800">Aún no hay eventos</p>
-            <p className="mt-1 text-sm text-slate-500">Crea el primer evento del calendario institucional.</p>
-          </div>
+        })}
+
+        {cargando && (
+          <li className="py-10 text-center text-sm text-slate-500">Cargando…</li>
         )}
-      </div>
+        {!cargando && eventos.length === 0 && (
+          <li className="py-10 text-center text-sm text-slate-500">
+            No hay eventos programados.
+          </li>
+        )}
+      </ul>
 
       <EventoModal
         isOpen={modalAbierto}
