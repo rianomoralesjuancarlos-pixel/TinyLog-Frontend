@@ -1,13 +1,14 @@
 const API_URL = "http://localhost:8080";
 
 // Envía una petición al backend con el token de la sesión
-export async function pedir(ruta, { metodo = "GET", cuerpo } = {}) {
+export async function pedir(ruta, { metodo = "GET", cuerpo, signal } = {}) {
   const sesion = JSON.parse(sessionStorage.getItem("user") ?? "null");
 
   let response;
   try {
     response = await fetch(`${API_URL}${ruta}`, {
       method: metodo,
+      signal,
       headers: {
         "Content-Type": "application/json",
         ...(sesion?.token && { Authorization: `Bearer ${sesion.token}` }),
