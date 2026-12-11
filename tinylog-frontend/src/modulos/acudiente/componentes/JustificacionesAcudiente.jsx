@@ -28,6 +28,7 @@ export default function JustificacionesAcudiente() {
   const [mensaje, setMensaje] = useState("");
 
   const [acudienteId, setAcudienteId] = useState(user?.id ? String(user.id) : "");
+  const [estudianteId, setEstudianteId] = useState("");
   const [fechaAusencia, setFechaAusencia] = useState("");
   const [motivo, setMotivo] = useState("");
   const [descripcion, setDescripcion] = useState("");
@@ -79,13 +80,17 @@ export default function JustificacionesAcudiente() {
     try {
       const creada = await crearJustificacion({
         acudienteId: Number(acudienteId),
+        estudianteId: estudianteId ? Number(estudianteId) : null,
         fechaAusencia,
         motivo,
         descripcion,
       });
       setMensaje(
-        `Justificación #${creada.id ?? ""} registrada en estado ${creada.estado || "PENDIENTE"}.`
+        `Justificación #${creada.id ?? ""} para ${
+          creada.nombreEstudiante || "el estudiante"
+        } registrada en estado ${creada.estado || "PENDIENTE"}.`
       );
+      setEstudianteId("");
       setFechaAusencia("");
       setMotivo("");
       setDescripcion("");
@@ -112,7 +117,7 @@ export default function JustificacionesAcudiente() {
               Enviar justificación
             </h2>
             <p className="mt-1 text-sm text-emerald-100/75">
-              Completa los datos requeridos para registrar la ausencia.
+              Indica el estudiante, la fecha y el motivo para que el docente lo vea claramente.
             </p>
           </div>
         </header>
@@ -133,7 +138,7 @@ export default function JustificacionesAcudiente() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <label className="block text-sm font-semibold text-slate-700">
                 ID Acudiente *
                 <input
@@ -144,6 +149,19 @@ export default function JustificacionesAcudiente() {
                   onChange={(e) => setAcudienteId(e.target.value)}
                   className="campo mt-1"
                   placeholder="Ej. 3"
+                />
+              </label>
+
+              <label className="block text-sm font-semibold text-slate-700">
+                ID Estudiante (niño/a) *
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={estudianteId}
+                  onChange={(e) => setEstudianteId(e.target.value)}
+                  className="campo mt-1"
+                  placeholder="Ej. 1"
                 />
               </label>
 
@@ -222,7 +240,8 @@ export default function JustificacionesAcudiente() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-base font-bold text-slate-900">
-                      ID #{item.id ?? "—"} · {item.motivo}
+                      ID #{item.id ?? "—"} · {item.nombreEstudiante || "Estudiante sin nombre"} ·{" "}
+                      {item.motivo}
                     </h4>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -239,6 +258,15 @@ export default function JustificacionesAcudiente() {
                   <p className="mt-2 text-sm text-slate-700">{item.descripcion}</p>
 
                   <dl className="mt-4 grid gap-2.5 border-t border-slate-200/80 pt-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <dt className="font-semibold text-slate-500">Niño/a (Estudiante)</dt>
+                      <dd className="mt-0.5 font-medium text-slate-800">
+                        {item.nombreEstudiante
+                          ? `${item.nombreEstudiante} (ID: ${item.estudianteId ?? "—"})`
+                          : `ID: ${item.estudianteId ?? "—"}`}
+                      </dd>
+                    </div>
+
                     <div>
                       <dt className="font-semibold text-slate-500">Fecha de ausencia</dt>
                       <dd className="mt-0.5 font-medium text-slate-800">
@@ -271,7 +299,7 @@ export default function JustificacionesAcudiente() {
                       </dd>
                     </div>
 
-                    <div className="sm:col-span-2 lg:col-span-2">
+                    <div>
                       <dt className="font-semibold text-slate-500">Fecha de revisión</dt>
                       <dd className="mt-0.5 font-medium text-slate-800">
                         {formatearFechaHora(item.fechaRevision)}
