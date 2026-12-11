@@ -21,6 +21,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 
 import DirecDashboard from "./paginas/directivo/IndexDirec";
 import AcudienteDashboard from "./paginas/acudiente/IndexAcudiente";
+import DocenteDashboard from "./paginas/docente/IndexDocente";
 
 function App() {
   return (
@@ -60,6 +61,15 @@ function App() {
         element={
           <ProtectedRoute role="ROLE_ACUDIENTE">
             <AcudienteDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/docente"
+        element={
+          <ProtectedRoute role="ROLE_DOCENTE">
+            <DocenteDashboard />
           </ProtectedRoute>
         }
       />

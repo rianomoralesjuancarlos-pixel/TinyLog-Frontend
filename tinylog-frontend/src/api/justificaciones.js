@@ -21,6 +21,8 @@ export function normalizarJustificacion(item = {}) {
     fechaRevision: item.fechaRevision ?? null,
     acudienteId: item.acudienteId ?? null,
     nombreAcudiente: item.nombreAcudiente ?? "",
+    estudianteId: item.estudianteId ?? null,
+    nombreEstudiante: item.nombreEstudiante ?? "",
     docenteId: item.docenteId ?? null,
     nombreDocente: item.nombreDocente ?? "",
   };
@@ -28,14 +30,20 @@ export function normalizarJustificacion(item = {}) {
 
 async function peticion(url, opciones = {}) {
   const token = obtenerToken();
-  const response = await fetch(url, {
-    ...opciones,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(opciones.headers || {}),
-    },
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      ...opciones,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(opciones.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (err.name === "AbortError") throw err;
+    throw new Error("No hay conexión con el servidor. ¿Está encendido Spring Boot?");
+  }
 
   const data = await response.json().catch(() => null);
 
@@ -55,10 +63,11 @@ async function peticion(url, opciones = {}) {
   return data;
 }
 
+const comoLista = (data) =>
+  (Array.isArray(data) ? data : data?.content ?? []).map(normalizarJustificacion);
+
 export async function getJustificaciones({ signal } = {}) {
-  const data = await peticion(BASE_URL, { method: "GET", signal });
-  const lista = Array.isArray(data) ? data : data?.content ?? [];
-  return lista.map(normalizarJustificacion);
+  return comoLista(await peticion(BASE_URL, { method: "GET", signal }));
 }
 
 export async function getJustificacionPorId(id, { signal } = {}) {
@@ -67,17 +76,23 @@ export async function getJustificacionPorId(id, { signal } = {}) {
 }
 
 export async function getJustificacionesPorAcudiente(acudienteId, { signal } = {}) {
-  const data = await peticion(`${BASE_URL}/acudiente/${acudienteId}`, {
-    method: "GET",
-    signal,
-  });
-  const lista = Array.isArray(data) ? data : data?.content ?? [];
-  return lista.map(normalizarJustificacion);
+  return comoLista(
+    await peticion(`${BASE_URL}/acudiente/${acudienteId}`, { method: "GET", signal })
+  );
+}
+
+export async function getJustificacionesPorDocente(docenteId, { signal } = {}) {
+  return comoLista(
+    await peticion(`${BASE_URL}/docente/${docenteId}`, { method: "GET", signal })
+  );
 }
 
 export async function crearJustificacion(payload) {
   const body = {
     acudienteId: Number(payload.acudienteId),
+    estudianteId: payload.estudianteId ? Number(payload.estudianteId) : null,
+    docenteId: payload.docenteId ? Number(payload.docenteId) : null,
+    curso: String(payload.curso || "").trim(),
     fechaAusencia: payload.fechaAusencia,
     motivo: String(payload.motivo || "").trim(),
     descripcion: String(payload.descripcion || "").trim(),
