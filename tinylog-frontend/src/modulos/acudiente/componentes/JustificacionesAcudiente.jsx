@@ -4,7 +4,11 @@ import {
   crearJustificacion,
   getJustificacionesPorAcudiente,
 } from "../../../api/justificaciones";
+import { listarEstudiantesPorAcudiente } from "../../../api/estudiantes";
 import { useAuth } from "../../../context/AuthContext";
+
+// Fecha local de hoy (YYYY-MM-DD), sin desfase de zona horaria
+const FECHA_HOY = new Date().toLocaleDateString("sv-SE");
 
 const normalizarEstado = (estado = "") => String(estado).trim().toUpperCase();
 
@@ -18,8 +22,15 @@ const formatearFechaHora = (valor) => {
   }).format(fecha);
 };
 
+const textoCurso = (estudiante) =>
+  [estudiante?.nivel, estudiante?.salon]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean)
+    .join(" · ");
+
 export default function JustificacionesAcudiente() {
   const { user } = useAuth();
+  const acudienteId = user?.id ? String(user.id) : "";
 
   const [justificaciones, setJustificaciones] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -27,17 +38,34 @@ export default function JustificacionesAcudiente() {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
 
-  const [acudienteId, setAcudienteId] = useState(user?.id ? String(user.id) : "");
+  const [estudiantes, setEstudiantes] = useState([]);
   const [estudianteId, setEstudianteId] = useState("");
   const [fechaAusencia, setFechaAusencia] = useState("");
   const [motivo, setMotivo] = useState("");
   const [descripcion, setDescripcion] = useState("");
 
+  const estudianteSeleccionado = estudiantes.find(
+    (e) => String(e.id) === String(estudianteId)
+  );
+
+  // Niños del acudiente que inició sesión
   useEffect(() => {
-    if (user?.id && !acudienteId) {
-      setAcudienteId(String(user.id));
-    }
-  }, [user?.id, acudienteId]);
+    if (!acudienteId) return;
+    let vigente = true;
+    listarEstudiantesPorAcudiente(acudienteId)
+      .then((lista) => {
+        if (!vigente) return;
+        setEstudiantes(lista);
+        // Si solo tiene un niño, se deja seleccionado
+        if (lista.length === 1) setEstudianteId(String(lista[0].id));
+      })
+      .catch((err) =>
+        vigente && setError(err.message || "No se pudieron cargar tus niños.")
+      );
+    return () => {
+      vigente = false;
+    };
+  }, [acudienteId]);
 
   const cargarMisJustificaciones = async (idAcudiente, signal) => {
     if (!idAcudiente) {
@@ -45,9 +73,7 @@ export default function JustificacionesAcudiente() {
       setCargando(false);
       return;
     }
-
     setCargando(true);
-    setError("");
     try {
       const lista = await getJustificacionesPorAcudiente(idAcudiente, { signal });
       setJustificaciones(lista);
@@ -72,7 +98,15 @@ export default function JustificacionesAcudiente() {
     setMensaje("");
 
     if (!acudienteId) {
-      setError("Indica el ID del acudiente.");
+      setError("No se pudo identificar al acudiente. Vuelve a iniciar sesión.");
+      return;
+    }
+    if (!estudianteId) {
+      setError("Selecciona el estudiante que tuvo la ausencia.");
+      return;
+    }
+    if (!estudianteSeleccionado?.docenteId) {
+      setError("El estudiante no tiene un docente responsable asignado.");
       return;
     }
 
@@ -80,7 +114,9 @@ export default function JustificacionesAcudiente() {
     try {
       const creada = await crearJustificacion({
         acudienteId: Number(acudienteId),
-        estudianteId: estudianteId ? Number(estudianteId) : null,
+        estudianteId: Number(estudianteId),
+        docenteId: Number(estudianteSeleccionado.docenteId),
+        curso: textoCurso(estudianteSeleccionado),
         fechaAusencia,
         motivo,
         descripcion,
@@ -94,6 +130,7 @@ export default function JustificacionesAcudiente() {
       setFechaAusencia("");
       setMotivo("");
       setDescripcion("");
+      if (estudiantes.length !== 1) setEstudianteId("");
       await cargarMisJustificaciones(acudienteId);
     } catch (err) {
       setError(err.message);
@@ -137,19 +174,39 @@ export default function JustificacionesAcudiente() {
             </p>
           )}
 
+          {estudiantes.length === 0 && !error && (
+            <p className="mb-4 rounded-xl bg-amber-50 p-3.5 text-sm text-amber-800">
+              Todavía no tienes niños matriculados. Pídele a la rectoría que los registre.
+            </p>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="block text-sm font-semibold text-slate-700">
-                ID Acudiente *
-                <input
-                  type="number"
-                  min="1"
+                Estudiante *
+                <select
                   required
-                  value={acudienteId}
-                  onChange={(e) => setAcudienteId(e.target.value)}
+                  value={estudianteId}
+                  onChange={(event) => setEstudianteId(event.target.value)}
                   className="campo mt-1"
-                  placeholder="Ej. 3"
-                />
+                >
+                  <option value="">Selecciona un estudiante</option>
+                  {estudiantes.map((estudiante) => (
+                    <option key={estudiante.id} value={estudiante.id}>
+                      {estudiante.nombre} {estudiante.apellido}
+                    </option>
+                  ))}
+                </select>
+                {estudianteSeleccionado && textoCurso(estudianteSeleccionado) && (
+                  <span className="mt-1 block text-xs font-medium text-emerald-700">
+                    Curso: {textoCurso(estudianteSeleccionado)}
+                  </span>
+                )}
+                {estudianteSeleccionado?.nombreDocente && (
+                  <span className="mt-1 block text-xs font-medium text-slate-600">
+                    Docente: {estudianteSeleccionado.nombreDocente}
+                  </span>
+                )}
               </label>
 
               <label className="block text-sm font-semibold text-slate-700">
@@ -170,8 +227,9 @@ export default function JustificacionesAcudiente() {
                 <input
                   type="date"
                   required
+                  max={FECHA_HOY}
                   value={fechaAusencia}
-                  onChange={(e) => setFechaAusencia(e.target.value)}
+                  onChange={(event) => setFechaAusencia(event.target.value)}
                   className="campo mt-1"
                 />
               </label>
@@ -205,7 +263,7 @@ export default function JustificacionesAcudiente() {
 
             <button
               type="submit"
-              disabled={enviando}
+              disabled={enviando || estudiantes.length === 0}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:opacity-50"
             >
               <Send size={16} />
@@ -240,8 +298,7 @@ export default function JustificacionesAcudiente() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-base font-bold text-slate-900">
-                      ID #{item.id ?? "—"} · {item.nombreEstudiante || "Estudiante sin nombre"} ·{" "}
-                      {item.motivo}
+                      #{item.id ?? "—"} · {item.motivo}
                     </h4>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -275,34 +332,30 @@ export default function JustificacionesAcudiente() {
                     </div>
 
                     <div>
-                      <dt className="font-semibold text-slate-500">Acudiente</dt>
+                      <dt className="font-semibold text-slate-500">Estudiante</dt>
                       <dd className="mt-0.5 font-medium text-slate-800">
-                        {item.nombreAcudiente
-                          ? `${item.nombreAcudiente} (ID: ${item.acudienteId ?? "—"})`
-                          : `ID: ${item.acudienteId ?? "—"}`}
+                        {item.nombreEstudiante || (item.estudianteId ? `ID: ${item.estudianteId}` : "—")}
                       </dd>
                     </div>
 
                     <div>
-                      <dt className="font-semibold text-slate-500">Fecha de creación</dt>
+                      <dt className="font-semibold text-slate-500">Enviada el</dt>
                       <dd className="mt-0.5 font-medium text-slate-800">
                         {formatearFechaHora(item.fechaCreacion)}
                       </dd>
                     </div>
 
                     <div>
-                      <dt className="font-semibold text-slate-500">Docente revisor</dt>
+                      <dt className="font-semibold text-slate-500">Revisada por</dt>
                       <dd className="mt-0.5 font-medium text-slate-800">
-                        {item.nombreDocente || item.docenteId
-                          ? `${item.nombreDocente || "Docente"} (ID: ${item.docenteId ?? "—"})`
-                          : "Sin asignar"}
+                        {item.nombreDocente || "Sin asignar"}
                       </dd>
                     </div>
 
-                    <div>
+                    <div className="sm:col-span-1 lg:col-span-2">
                       <dt className="font-semibold text-slate-500">Fecha de revisión</dt>
                       <dd className="mt-0.5 font-medium text-slate-800">
-                        {formatearFechaHora(item.fechaRevision)}
+                        {item.fechaRevision ? formatearFechaHora(item.fechaRevision) : "Pendiente de revisión"}
                       </dd>
                     </div>
                   </dl>

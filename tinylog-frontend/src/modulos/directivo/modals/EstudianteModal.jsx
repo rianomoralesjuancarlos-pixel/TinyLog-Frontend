@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Area, Aviso, Botones, Campo, Lista, Ventana } from "./Formulario";
 
-export default function EstudianteModal({ estudianteEditar, acudientes, onSave, onClose }) {
+export default function EstudianteModal({ estudianteEditar, acudientes, docentes, onSave, onClose }) {
   const est = estudianteEditar ?? {};
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -19,6 +19,7 @@ export default function EstudianteModal({ estudianteEditar, acudientes, onSave, 
       nivel: d.nivel.trim(),
       salon: d.salon.trim(),
       acudienteId: Number(d.acudienteId),
+      docenteId: d.docenteId ? Number(d.docenteId) : null,
       observaciones: d.observaciones.trim() || null,
     };
 
@@ -52,6 +53,16 @@ export default function EstudianteModal({ estudianteEditar, acudientes, onSave, 
             required
             defaultValue={est.acudienteId ?? ""}
             opciones={acudientes.map((a) => ({ value: a.id, label: `${a.nomb} ${a.apell}` }))}
+          />
+          <Lista
+            label="Docente responsable"
+            name="docenteId"
+            required
+            defaultValue={est.docenteId ?? ""}
+            opciones={docentes.map((docente) => ({
+              value: docente.id,
+              label: `${docente.nomb} ${docente.apell}`,
+            }))}
           />
         </div>
         <Area label="Observaciones (opcional)" name="observaciones" maxLength={255} defaultValue={est.observaciones ?? ""} />

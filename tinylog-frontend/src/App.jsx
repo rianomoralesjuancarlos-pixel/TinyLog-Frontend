@@ -65,11 +65,6 @@ function App() {
         }
       />
 
-      {/* ==============================================
-          MÓDULO DOCENTE
-          Requiere el rol ROLE_DOCENTE.
-          ============================================== */}
-
       <Route
         path="/docente"
         element={

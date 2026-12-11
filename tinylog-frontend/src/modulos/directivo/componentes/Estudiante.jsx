@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GraduationCap, Plus, Pencil, Trash2, Search } from "lucide-react";
 import { listarAcudientes } from "../../../api/acudientes";
+import { listarDocentes } from "../../../api/docentes";
 import {
   actualizarEstudiante,
   crearEstudiante,
@@ -16,6 +17,7 @@ const iniciales = (nombre = "") =>
 export default function Estudiantes() {
   const estudiantes = useLista(listarEstudiantes);
   const acudientes = useLista(listarAcudientes);
+  const docentes = useLista(listarDocentes);
   const [busqueda, setBusqueda] = useState("");
   const [modalAbierto, setModalAbierto] = useState(false);
   const [estudianteEditar, setEstudianteEditar] = useState(null);
@@ -24,6 +26,11 @@ export default function Estudiantes() {
   const nombreAcudiente = (id) => {
     const a = acudientes.datos.find((x) => x.id === id);
     return a ? `${a.nomb} ${a.apell}` : "—";
+  };
+
+  const nombreDocente = (id) => {
+    const docente = docentes.datos.find((item) => item.id === id);
+    return docente ? `${docente.nomb} ${docente.apell}` : "Sin asignar";
   };
 
   const lista = estudiantes.datos.filter((e) =>
@@ -56,7 +63,7 @@ export default function Estudiantes() {
     }
   };
 
-  const mensaje = error || estudiantes.error || acudientes.error;
+  const mensaje = error || estudiantes.error || acudientes.error || docentes.error;
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -109,6 +116,7 @@ export default function Estudiantes() {
               <th className="px-5 py-3 font-semibold">Nivel</th>
               <th className="px-5 py-3 font-semibold">Salón</th>
               <th className="px-5 py-3 font-semibold">Acudiente</th>
+              <th className="px-5 py-3 font-semibold">Docente</th>
               <th className="px-5 py-3 text-right font-semibold">Acciones</th>
             </tr>
           </thead>
@@ -132,6 +140,7 @@ export default function Estudiantes() {
                 </td>
                 <td className="px-5 py-3.5 text-slate-600">{est.salon}</td>
                 <td className="px-5 py-3.5 text-slate-600">{nombreAcudiente(est.acudienteId)}</td>
+                <td className="px-5 py-3.5 text-slate-600">{nombreDocente(est.docenteId)}</td>
                 <td className="px-5 py-3.5">
                   <div className="flex justify-end gap-2">
                     <button
@@ -173,6 +182,7 @@ export default function Estudiantes() {
         <EstudianteModal
           estudianteEditar={estudianteEditar}
           acudientes={acudientes.datos}
+          docentes={docentes.datos}
           onSave={guardar}
           onClose={() => setModalAbierto(false)}
         />
